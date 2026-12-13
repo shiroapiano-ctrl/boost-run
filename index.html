@@ -1,0 +1,2055 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>BOOST RUN</title>
+<style>
+  html,body{margin:0;padding:0;overflow:hidden;background:#000;height:100%;
+    font-family:'Trebuchet MS','Segoe UI',sans-serif;}
+  canvas{display:block;touch-action:none;cursor:crosshair;}
+  #hud{position:fixed;top:0;left:0;right:0;padding:16px 22px;
+    display:flex;justify-content:space-between;align-items:flex-start;
+    color:#eef; pointer-events:none; text-shadow:0 3px 8px rgba(0,0,0,.85);}
+  #hud .block{display:flex;flex-direction:column;gap:3px;}
+  #hud .label{font-size:14px;letter-spacing:.12em;opacity:.7;font-weight:700;}
+  #hud .value{font-size:58px;font-weight:800;font-variant-numeric:tabular-nums;
+    line-height:1;}
+  #speedwrap{width:200px;height:14px;background:rgba(255,255,255,.18);
+    border-radius:7px;overflow:hidden;margin-top:6px;}
+  #speedbar{height:100%;width:0%;background:linear-gradient(90deg,#4fd1ff,#7cffb2);
+    border-radius:7px;transition:width .08s linear;}
+  #boostwrap{width:150px;height:10px;background:rgba(255,255,255,.18);
+    border-radius:5px;overflow:hidden;margin-top:8px;}
+  #boostbar{height:100%;width:100%;background:#ffb23c;border-radius:5px;}
+  #gearVal{font-size:24px;}
+  #hud .gearLabel{margin-top:7px;font-size:15px;}
+  #minimapWrap{margin-top:10px;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:3px;}
+  #minimap{display:block;border-radius:10px;background:rgba(10,14,24,.5);
+    border:1px solid rgba(255,255,255,.3);box-shadow:0 3px 10px rgba(0,0,0,.5);}
+  #courseNameLabel{font-size:11px;letter-spacing:.05em;color:#fff;opacity:.8;
+    background:rgba(10,14,24,.55);padding:2px 10px;border-radius:8px;
+    white-space:nowrap;}
+  #titleBackLink{display:none;margin-top:10px;font-size:12px;opacity:.7;
+    cursor:pointer;pointer-events:auto;text-decoration:underline;}
+  #msg{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%);
+    color:#fff;font-size:15px;text-align:center;line-height:1.7;
+    text-shadow:0 2px 8px rgba(0,0,0,.9);pointer-events:none;
+    background:rgba(10,14,24,.55);padding:22px 34px 26px;border-radius:16px;
+    max-width:80vw;}
+  #msg b{font-size:19px;display:block;margin-bottom:6px;letter-spacing:.03em;}
+  #titleWrap{margin-bottom:16px;padding:6px 0;display:flex;flex-direction:column;
+    align-items:center;gap:6px;}
+  #gameTitle{font-family:'Arial Black','Segoe UI',sans-serif;font-weight:900;
+    font-size:clamp(46px,11vw,92px);letter-spacing:1px;color:#fff;
+    display:inline-block;transform:skewX(-14deg);
+    filter:drop-shadow(0 4px 14px rgba(0,0,0,.75));}
+  #gameTitle span{display:inline-block;}
+  #titleRule{width:min(70%,320px);height:2px;margin:2px 0 4px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);}
+  #modeSelect{display:flex;gap:12px;justify-content:center;margin:14px 0;pointer-events:auto;}
+  #courseSelect{display:none;flex-wrap:wrap;gap:10px;justify-content:center;margin:4px auto 14px;pointer-events:auto;max-width:520px;}
+  .courseBtn{font:inherit;font-weight:700;font-size:13px;letter-spacing:.02em;
+    padding:9px 14px;border-radius:10px;border:2px solid rgba(255,255,255,.5);
+    color:#fff;background:rgba(60,80,110,.5);cursor:pointer;
+    -webkit-tap-highlight-color:transparent;}
+  .courseBtn:active{filter:brightness(.85);}
+  .courseBtn.selected{outline:3px solid #4fd1ff;box-shadow:0 0 12px rgba(79,209,255,.7);
+    background:rgba(79,209,255,.35);}
+  .modeBtn{font:inherit;font-weight:800;font-size:16px;letter-spacing:.03em;
+    padding:14px 22px;border-radius:12px;border:2px solid rgba(255,255,255,.55);
+    color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  #btnPractice{background:rgba(60,80,110,.6);}
+  #btnRace{background:linear-gradient(180deg,#ff8a3c,#e15a1c);}
+  .modeBtn:active{filter:brightness(.85);}
+  .modeBtn.selected{outline:3px solid #fff;box-shadow:0 0 14px rgba(255,255,255,.7);}
+  #posBlock{display:none;}
+  .resultPanel{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);
+    color:#fff;font-size:15px;text-align:center;line-height:1.7;
+    text-shadow:0 2px 8px rgba(0,0,0,.9);
+    background:rgba(10,14,24,.78);padding:22px 30px;border-radius:14px;
+    max-width:86vw;display:none;}
+  .resultPanel b{font-size:22px;display:block;margin-bottom:8px;letter-spacing:.03em;}
+  .resultPanel .sub{font-size:14px;opacity:.85;margin-bottom:14px;display:block;}
+  .resultSelect{display:flex;gap:12px;justify-content:center;}
+  #btnRetry{background:linear-gradient(180deg,#4fd1ff,#2f8fe0);}
+  #btnTitle{background:rgba(60,80,110,.6);}
+  #btnNextRace{background:linear-gradient(180deg,#7cffb2,#2fb06a);}
+  #btnRetryStage{background:linear-gradient(180deg,#ff8a3c,#e15a1c);}
+  #allClearTitle{font-size:38px;font-weight:900;letter-spacing:.06em;
+    color:#ffd23c;text-shadow:0 0 18px rgba(255,210,60,.8),0 2px 8px rgba(0,0,0,.9);
+    margin-bottom:6px;}
+  #totalTimeBig{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;
+    margin:6px 0 16px;}
+  #courseBreakdown{list-style:none;padding:0;margin:0 0 18px;font-size:14px;
+    display:flex;flex-direction:column;gap:4px;text-align:left;
+    min-width:260px;}
+  #courseBreakdown li{display:flex;justify-content:space-between;gap:18px;
+    border-bottom:1px solid rgba(255,255,255,.15);padding-bottom:3px;}
+  #courseBreakdown .cname{opacity:.85;}
+  #courseBreakdown .cstat{font-variant-numeric:tabular-nums;font-weight:700;}
+  #btnFinalTitle{opacity:0;pointer-events:none;transition:opacity .5s ease;}
+  #btnFinalTitle.shown{opacity:1;pointer-events:auto;}
+  #boostBtn{position:fixed;right:24px;bottom:34px;width:78px;height:78px;
+    border-radius:50%;border:2px solid rgba(255,255,255,.5);
+    background:radial-gradient(circle at 35% 30%,#ffdf9c,#ff8a3c 70%,#e15a1c);
+    color:#3a1500;font-weight:800;font-size:13px;letter-spacing:.04em;
+    display:none;align-items:center;justify-content:center;
+    box-shadow:0 4px 14px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent;
+    user-select:none;touch-action:none;}
+  #boostBtn:active{filter:brightness(.85);}
+  .ctrlBtn{position:fixed;border-radius:26px;
+    border:2px solid rgba(255,255,255,.5);
+    background:rgba(20,26,40,.5);
+    color:#fff;font-weight:800;font-size:28px;line-height:1;
+    display:none;align-items:center;justify-content:center;
+    user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;}
+  .ctrlBtn:active, .ctrlBtn.pressed{background:rgba(255,255,255,.4);}
+  #btnLeft{left:18px;bottom:30px;width:78px;height:78px;border-radius:50%;}
+  #btnRight{left:104px;bottom:30px;width:78px;height:78px;border-radius:50%;}
+  #btnUp{right:112px;bottom:30px;width:78px;height:78px;border-radius:50%;}
+  #btnDown{right:112px;bottom:118px;width:64px;height:64px;border-radius:50%;font-size:22px;}
+  @media (pointer:coarse){ #boostBtn, .ctrlBtn{display:flex;} }
+
+  /* ---- phone/tablet: landscape only ---- */
+  #rotatePrompt{display:none;position:fixed;inset:0;z-index:9999;
+    background:#05070f;color:#fff;flex-direction:column;align-items:center;
+    justify-content:center;text-align:center;gap:16px;padding:24px;
+    font-size:16px;line-height:1.7;}
+  #rotatePrompt .icon{font-size:54px;animation:rotateHint 1.6s ease-in-out infinite;}
+  @keyframes rotateHint{0%,100%{transform:rotate(0deg);}50%{transform:rotate(90deg);}}
+  @media (pointer:coarse) and (orientation:portrait){
+    #rotatePrompt{display:flex;}
+    #c,#hud,#msg,.resultPanel,#boostBtn,.ctrlBtn{display:none !important;}
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div style="display:flex;gap:28px;">
+    <div class="block">
+      <span class="label">LAP</span>
+      <span class="value" id="lapVal">1</span>
+    </div>
+    <div class="block" id="posBlock">
+      <span class="label">POSITION</span>
+      <span class="value" id="posVal">1/1</span>
+    </div>
+  </div>
+  <div class="block" style="align-items:flex-end;">
+    <span class="label">SPEED km/h</span>
+    <span class="value" id="spdVal">0</span>
+    <div id="speedwrap"><div id="speedbar"></div></div>
+    <div id="boostwrap"><div id="boostbar"></div></div>
+    <span class="label gearLabel">GEAR <span id="gearVal" style="color:#fff;">1</span></span>
+    <div id="minimapWrap">
+      <canvas id="minimap" width="150" height="110"></canvas>
+      <span id="courseNameLabel"></span>
+    </div>
+  </div>
+</div>
+
+<div id="msg">
+  <div id="titleWrap">
+    <span id="gameTitle"></span>
+    <div id="titleRule"></div>
+  </div>
+  <div id="modeSelect">
+    <button id="btnPractice" class="modeBtn selected">プラクティス</button>
+    <button id="btnRace" class="modeBtn">レース</button>
+  </div>
+  <div id="courseSelect">
+    <button id="courseBtn0" class="courseBtn selected">コース1</button>
+    <button id="courseBtn1" class="courseBtn">コース2</button>
+    <button id="courseBtn2" class="courseBtn">コース3</button>
+    <button id="courseBtn3" class="courseBtn">コース4</button>
+    <button id="courseBtn4" class="courseBtn">コース5</button>
+  </div>
+  <span id="titleBackLink">&lt; もどる</span>
+  <br>
+  <span style="opacity:.7;font-size:12px;">←→で選択・スペースで決定(ゲームパッド対応)</span><br><br>
+  ←→：ステア&nbsp;&nbsp;|&nbsp;&nbsp;↑ / スペース：加速&nbsp;&nbsp;|&nbsp;&nbsp;↓：減速<br>
+  Shift / スマホはボタン：ブースト
+</div>
+
+<div id="finishMsg" class="resultPanel">
+  <b id="finishTitle">FINISH!</b>
+  <span class="sub" id="finishSub"></span>
+  <div class="resultSelect">
+    <button id="btnRetry" class="modeBtn selected">リトライ</button>
+    <button id="btnTitle" class="modeBtn">タイトルに戻る</button>
+  </div>
+</div>
+
+<div id="stageClearMsg" class="resultPanel">
+  <b id="stageClearTitle">STAGE CLEAR!</b>
+  <span class="sub" id="stageClearSub"></span>
+  <div class="resultSelect">
+    <button id="btnNextRace" class="modeBtn selected">次のレースへ</button>
+  </div>
+</div>
+
+<div id="stageFailMsg" class="resultPanel">
+  <b id="stageFailTitle">GAME OVER</b>
+  <span class="sub" id="stageFailSub">3位以内でゴールすると次のコースに進めます</span>
+  <div class="resultSelect">
+    <button id="btnRetryStage" class="modeBtn selected">リトライ</button>
+  </div>
+</div>
+
+<div id="finalResultMsg" class="resultPanel">
+  <div id="allClearTitle">ALL CLEAR！</div>
+  <div id="totalTimeBig">0.0秒</div>
+  <ul id="courseBreakdown"></ul>
+  <div class="resultSelect">
+    <button id="btnFinalTitle" class="modeBtn selected">タイトルに戻る</button>
+  </div>
+</div>
+
+<div id="btnLeft" class="ctrlBtn">◀</div>
+<div id="btnRight" class="ctrlBtn">▶</div>
+<div id="btnDown" class="ctrlBtn">▼</div>
+<div id="btnUp" class="ctrlBtn">▲</div>
+<div id="boostBtn">BOOST</div>
+
+<div id="rotatePrompt">
+  <div class="icon">📱</div>
+  <div>この端末は横画面でのみプレイできます。<br>お手数ですが端末を横向きにしてください。</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+// ---------- canvas setup ----------
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize(){
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ---------- track config ----------
+const SEG_LEN   = 200;      // world length of one segment
+const ROAD_W    = 1600;     // world width of the road
+const CAR_WORLD_W = ROAD_W * 0.13; // a car's width in world units -- independent of ROAD_W's own scale
+const RUMBLE_LEN= 3;        // segments per colour band
+const DRAW_DIST = 160;      // segments rendered ahead
+const FOV_DEG   = 100;
+const CAM_DEPTH = 1 / Math.tan((FOV_DEG/2) * Math.PI/180);
+const CAM_HEIGHT= 700;
+
+const COLORS = {
+  sky1:'#04040f', skyMid:'#160f33', sky2:'#2c1b4d',
+  grass:['#0d3a3a','#0a3232'],
+  rumble:['#ff3b4a','#e8eef7'],
+  road:['#20222f','#2a2c3d'],
+  lane:'#bfe3ff'
+};
+
+// ---------- track geometry: a real, physically closed course ----------
+// The old version of this file built the track from a list of screen-space
+// "curve" hints with no real shape behind them at all -- fine for the
+// pseudo-3D rendering trick, but meaningless as an actual course, so a
+// minimap built from it could self-intersect or fail to close ("warping").
+//
+// Here the course is authored the way a real circuit is laid out on paper:
+// a sequence of straights (length) and constant-radius corners (radius +
+// angle), walked with real trigonometry into an actual top-down centerline.
+// That centerline is the single source of truth -- the minimap draws it
+// directly, and the pseudo-3D renderer's per-segment "curve" value is
+// DERIVED from its real curvature, rather than the old way around.
+//
+// A segment marked auto:true / auto:'home' has its length solved for
+// automatically so the path always comes back around and closes on itself
+// exactly, however the corners in between are tuned. The only hard rule for
+// a single, non-crossing lap: the signed sum of every arc's angle must
+// equal -360 (or +360). Courses that are already exactly symmetric (like
+// the oval below) don't need an auto segment at all.
+//
+// Layout rules the courses follow (so the car is never shoved left-and-right
+// by the corner push with no steering input):
+//   - no chicanes / S-bends: two corners that turn opposite ways are always
+//     separated by a straight of at least 8000 units
+//   - every corner is at least 16 segments long (>= 2*EASE), so its eased
+//     curvature profile is symmetric instead of dropping off mid-corner
+//   - corners are never tighter than R=3600, roads never pass within 3600
+//     of each other except at the (right-angle, straight) crossings
+const COURSES = [
+  { name:'コース1 (イージー)', primitives: [
+    // a simple rounded rectangle -- two straights, two corner pairs,
+    // closes exactly by symmetry. Gentle, wide, forgiving.
+    {type:'straight', len:20000},
+    {type:'arc', radius:6000, angle:90, dir:+1},
+    {type:'straight', len:12000},
+    {type:'arc', radius:6000, angle:90, dir:+1},
+    {type:'straight', len:20000},
+    {type:'arc', radius:6000, angle:90, dir:+1},
+    {type:'straight', len:12000},
+    {type:'arc', radius:6000, angle:90, dir:+1},
+  ]},
+  { name:'コース2 (ノーマル)', primitives: [
+    // no S-bends: every left/right reversal is separated by a long straight,
+    // so the lateral push always dies away before it flips direction.
+    {type:'straight', len:12000},
+    {type:'arc', radius:14000, angle:23.5, dir:+1},           // right 23.5 deg
+    {type:'straight', len:8814},
+    {type:'arc', radius:3600, angle:149.8, dir:-1},           // left 149.8 deg
+    {type:'straight', len:26579},
+    {type:'arc', radius:9500, angle:26.9, dir:+1},            // right 26.9 deg
+    {type:'straight', len:18002},
+    {type:'arc', radius:5000, angle:78.2, dir:-1},            // left 78.2 deg
+    {type:'straight', len:17863},
+    {type:'arc', radius:6000, angle:38.5, dir:-1},            // left 38.5 deg
+    {type:'straight', len:25998},
+    {type:'arc', radius:6000, angle:68.8, dir:-1},            // left 68.8 deg
+    {type:'straight', len:0, auto:true},                      // solved: lines the exit up with the start line
+    {type:'arc', radius:6000, angle:75.1, dir:-1},            // left 75.1 deg
+    {type:'straight', len:0, auto:'home'}                     // solved: exact-length home straight
+  ]},
+  { name:'コース3 (ハード・クロス)', primitives: [
+    // figure-eight: a flowing right-hand loop and a tighter left-hand hook loop
+    // meet at a single, straight, right-angle crossing. The start line is well
+    // clear of the crossing.
+    {type:'straight', len:12000},
+    {type:'arc', radius:9000, angle:60, dir:+1},              // right 60 deg
+    {type:'straight', len:10200},
+    {type:'arc', radius:6000, angle:75, dir:+1},              // right 75 deg
+    {type:'straight', len:11559},
+    {type:'arc', radius:5000, angle:75, dir:+1},              // right 75 deg
+    {type:'straight', len:24867},
+    {type:'arc', radius:6000, angle:60, dir:+1},              // right 60 deg
+    {type:'straight', len:0, auto:true},                      // solved: lines the exit up with the start line
+    {type:'arc', radius:5000, angle:45, dir:-1},              // left 45 deg
+    {type:'straight', len:3694},
+    {type:'arc', radius:3600, angle:120, dir:-1},             // left 120 deg
+    {type:'straight', len:21647},
+    {type:'arc', radius:6000, angle:105, dir:-1},             // left 105 deg
+    {type:'straight', len:0, auto:'home'}                     // solved: exact-length home straight
+  ]},
+  { name:'コース4 (マスター)', primitives: [
+    // boomerang layout: two double-apex hairpins joined by a very long straight.
+    // Every corner is a clean, single-direction bend -- no chicanes.
+    {type:'straight', len:14000},
+    {type:'arc', radius:13500, angle:15, dir:+1},             // right 15 deg
+    {type:'straight', len:20572},
+    {type:'arc', radius:4200, angle:82, dir:-1},              // left 82 deg
+    {type:'straight', len:6633},
+    {type:'arc', radius:4200, angle:83, dir:-1},              // left 83 deg
+    {type:'straight', len:55624},
+    {type:'arc', radius:12000, angle:25, dir:+1},             // right 25 deg
+    {type:'straight', len:29815},
+    {type:'arc', radius:4200, angle:80, dir:-1},              // left 80 deg
+    {type:'straight', len:6952},
+    {type:'arc', radius:4200, angle:80, dir:-1},              // left 80 deg
+    {type:'straight', len:0, auto:true},                      // solved: lines the exit up with the start line
+    {type:'arc', radius:5000, angle:75, dir:-1},              // left 75 deg
+    {type:'straight', len:0, auto:'home'}                     // solved: exact-length home straight
+  ]},
+  { name:'コース5 (トリッキー・クロス)', primitives: [
+    // a big left-handed loop with two right-handed "curl" lobes. Each lobe is
+    // entered and left through the same straight, right-angle crossing.
+    {type:'straight', len:24000},
+    {type:'arc', radius:5200, angle:90, dir:+1},              // right 90 deg
+    {type:'straight', len:2600},
+    {type:'arc', radius:5200, angle:90, dir:+1},              // right 90 deg
+    {type:'straight', len:6543},
+    {type:'arc', radius:5200, angle:100.5, dir:+1},           // right 100.5 deg
+    {type:'straight', len:0, auto:true},                      // solved: lines the exit up with the start line
+    {type:'arc', radius:16000, angle:18.7, dir:-1},           // left 18.7 deg
+    {type:'straight', len:21144},
+    {type:'arc', radius:5200, angle:81.9, dir:-1},            // left 81.9 deg
+    {type:'straight', len:43290},
+    {type:'arc', radius:5200, angle:90, dir:+1},              // right 90 deg
+    {type:'straight', len:3600},
+    {type:'arc', radius:5200, angle:90, dir:+1},              // right 90 deg
+    {type:'straight', len:4516},
+    {type:'arc', radius:5200, angle:100.8, dir:+1},           // right 100.8 deg
+    {type:'straight', len:32819},
+    {type:'arc', radius:16000, angle:25.7, dir:-1},           // left 25.7 deg
+    {type:'straight', len:22787},
+    {type:'arc', radius:6000, angle:75, dir:-1},              // left 75 deg
+    {type:'straight', len:0, auto:'home'}                     // solved: exact-length home straight
+  ]}
+];
+let selectedCourse = 0;
+
+// walk a primitive list into real (x,z,heading,curvature) samples, one
+// sample roughly every `stepLen` world units, using a midpoint step so
+// even fairly coarse sampling stays geometrically accurate
+function walkTrack(prims, stepLen){
+  let x=0, z=0, h=0;
+  const pts = [{x,z,heading:h,curvature:0,runLen:0,runIdx:0}];
+  for(const p of prims){
+    if(p.type === 'straight'){
+      const n = Math.max(1, Math.round(p.len/stepLen));
+      const ds = p.len/n;
+      for(let i=0;i<n;i++){
+        x += Math.sin(h)*ds; z += Math.cos(h)*ds;
+        pts.push({x,z,heading:h,curvature:0,runLen:0,runIdx:0});
+      }
+    } else {
+      const angle = p.angle*Math.PI/180*p.dir;
+      const len = p.radius*Math.abs(angle);
+      const n = Math.max(1, Math.round(len/stepLen));
+      const dth = angle/n, ds = len/n, curvature = p.dir/p.radius;
+      for(let i=0;i<n;i++){
+        h += dth/2; x += Math.sin(h)*ds; z += Math.cos(h)*ds; h += dth/2;
+        pts.push({x,z,heading:h,curvature,runLen:n,runIdx:i});
+      }
+    }
+  }
+  return pts;
+}
+
+// solve the two auto segments (if present) so the walked path closes
+// exactly onto its own start point, then return the finished primitive
+// list + samples. Courses with no auto segment are assumed already closed
+// (e.g. a symmetric oval) and are walked as-is.
+function buildTrackGeometry(prims, stepLen){
+  const autoIdx = prims.findIndex(p=>p.auto===true);
+  const homeIdx = prims.findIndex(p=>p.auto==='home');
+  if(autoIdx === -1 || homeIdx === -1){
+    return { prims, points: walkTrack(prims, stepLen) };
+  }
+  const preHome = prims.slice(0, homeIdx);
+
+  const endpointWithAutoLen = (L)=>{
+    const test = preHome.map(p=>({...p}));
+    test[autoIdx] = {...test[autoIdx], len:L};
+    const pts = walkTrack(test, stepLen);
+    return pts[pts.length-1];
+  };
+  // the auto straight's length only shifts the endpoint linearly, so two
+  // probes are enough to solve exactly for "heading-zero exit lines up
+  // with the start line's x position"
+  const p0 = endpointWithAutoLen(0);
+  const p1 = endpointWithAutoLen(1000);
+  const slope = (p1.x - p0.x) / 1000;
+  const solvedAutoLen = -p0.x / slope;
+
+  const finalPreHome = preHome.map(p=>({...p}));
+  finalPreHome[autoIdx] = {...finalPreHome[autoIdx], len:solvedAutoLen};
+  const endBeforeHome = walkTrack(finalPreHome, stepLen).pop();
+  const homeLen = -endBeforeHome.z;
+
+  const finalPrims = finalPreHome.concat([{...prims[homeIdx], len:homeLen}]);
+  return { prims: finalPrims, points: walkTrack(finalPrims, stepLen) };
+}
+
+const EASE = 8; // segments used to ease the *rendered* curve in/out of a corner
+let segments = [], TOTAL_SEG = 0, TRACK_LEN = 0;
+
+// (re)builds everything derived from a course's primitives: segments,
+// track length, roadside trees, and the minimap. Safe to call again later
+// (e.g. when the player picks a different course) since nothing here is a
+// one-time const anymore.
+function applyCourse(courseIndex){
+  selectedCourse = courseIndex;
+  const geometry = buildTrackGeometry(COURSES[courseIndex].primitives, SEG_LEN);
+  const trackPts = geometry.points; // real, closed centerline: 1 sample ~= 1 segment
+
+  segments = [];
+  function addSeg(curve, x, z){
+    segments.push({
+      curve: curve,
+      x: x, z: z,
+      color: (Math.floor(segments.length / RUMBLE_LEN) % 2) ? COLORS.road[1] : COLORS.road[0],
+      grass: (Math.floor(segments.length / (RUMBLE_LEN*4)) % 2) ? COLORS.grass[1] : COLORS.grass[0],
+      rumble:(Math.floor(segments.length / RUMBLE_LEN) % 2) ? COLORS.rumble[1] : COLORS.rumble[0]
+    });
+  }
+  for(let i=0; i<trackPts.length-1; i++){
+    const pt = trackPts[i];
+    // renderCurve is derived from the real curvature (curve ~= SEG_LEN^2/R,
+    // matching a circular arc's sagitta to the renderer's double-integrated
+    // offset) so the on-screen bend and the minimap's real bend agree on
+    // which way and roughly how sharply the road turns
+    let renderCurve = SEG_LEN*SEG_LEN*pt.curvature;
+    if(pt.runLen > 0){
+      if(pt.runIdx < EASE) renderCurve *= pt.runIdx/EASE;
+      else if(pt.runLen-1-pt.runIdx < EASE) renderCurve *= (pt.runLen-1-pt.runIdx)/EASE;
+    }
+    addSeg(renderCurve, pt.x, pt.z);
+  }
+  TOTAL_SEG = segments.length;
+  TRACK_LEN = TOTAL_SEG * SEG_LEN;
+
+  // simple roadside trees, placed every few segments on both sides
+  segments.forEach((s,i)=>{
+    s.tree = (i % 7 === 0) ? (((i/7)|0)%2===0 ? -1 : 1) : 0;
+  });
+
+  rebuildMinimap();
+
+  const label = document.getElementById('courseNameLabel');
+  if(label) label.textContent = COURSES[courseIndex].name;
+}
+
+// ---------- minimap: draws the track's real, physically-closed centerline ----------
+// Each segment already carries its true (x,z) position from applyCourse(),
+// so the minimap is just that data, sampled and scaled to fit the canvas --
+// no re-derivation, no rescaling tricks, and therefore no risk of an
+// impossible shape or a "warp" when the lap wraps around.
+const MINIMAP_SAMPLE = 3; // one point every few segments -- plenty of shape detail, far fewer points
+
+const minimapCanvas = document.getElementById('minimap');
+const mctx = minimapCanvas.getContext('2d');
+let minimapPath = [], minimapStatic = null, minimapToPx = null;
+
+// re-derives the minimap path/scale/cached drawing for the current
+// `segments` -- called by applyCourse() whenever the course changes
+function rebuildMinimap(){
+  minimapPath = [];
+  for(let i=0;i<TOTAL_SEG;i+=MINIMAP_SAMPLE){
+    minimapPath.push({x:segments[i].x, y:segments[i].z});
+  }
+  minimapPath.push({x:segments[0].x, y:segments[0].z}); // closes the loop back to the start
+
+  let mmMinX=Infinity, mmMaxX=-Infinity, mmMinY=Infinity, mmMaxY=-Infinity;
+  minimapPath.forEach(p=>{
+    if(p.x<mmMinX) mmMinX=p.x; if(p.x>mmMaxX) mmMaxX=p.x;
+    if(p.y<mmMinY) mmMinY=p.y; if(p.y>mmMaxY) mmMaxY=p.y;
+  });
+  const mmCX = (mmMinX+mmMaxX)/2, mmCY = (mmMinY+mmMaxY)/2;
+  const mmSpan = Math.max(mmMaxX-mmMinX, mmMaxY-mmMinY, 1) * 1.2; // + padding
+
+  const w = minimapCanvas.width, h = minimapCanvas.height;
+  const scale = Math.min(w,h) / mmSpan;
+  minimapToPx = p => ({
+    px: w/2 + (p.x - mmCX) * scale,
+    // z (forward) maps to canvas-up, not canvas-down: with "forward" drawn
+    // downward, a driver facing that way has their right hand toward
+    // canvas-left, which made every right-hand bend look like a left-hand
+    // one on the map (and vice versa) versus the in-car view. Flipping this
+    // one axis (and leaving x unflipped) lines the two views back up.
+    py: h/2 - (p.y - mmCY) * scale
+  });
+  const off = document.createElement('canvas');
+  off.width = w; off.height = h;
+  const octx = off.getContext('2d');
+  octx.strokeStyle = 'rgba(255,255,255,.85)';
+  octx.lineWidth = 3;
+  octx.lineJoin = 'round';
+  octx.beginPath();
+  minimapPath.forEach((p,i)=>{
+    const {px,py} = minimapToPx(p);
+    if(i===0) octx.moveTo(px,py); else octx.lineTo(px,py);
+  });
+  octx.stroke();
+  // start/finish marker
+  const start = minimapToPx(minimapPath[0]);
+  octx.fillStyle = '#ffd23c';
+  octx.beginPath();
+  octx.arc(start.px, start.py, 3.5, 0, Math.PI*2);
+  octx.fill();
+  minimapStatic = off;
+}
+
+applyCourse(0); // build the default course now that segments/minimap are ready to be (re)built
+
+function minimapPointForZ(z){
+  const wrapped = ((z % TRACK_LEN) + TRACK_LEN) % TRACK_LEN;
+  const idx = Math.min(minimapPath.length-1, Math.floor(wrapped / SEG_LEN / MINIMAP_SAMPLE));
+  return minimapToPx(minimapPath[idx]);
+}
+
+function drawMinimap(){
+  const w = minimapCanvas.width, h = minimapCanvas.height;
+  mctx.clearRect(0,0,w,h);
+  if(minimapStatic) mctx.drawImage(minimapStatic,0,0);
+  if(raceMode){
+    for(const car of aiCars){
+      const {px,py} = minimapPointForZ(car.z);
+      mctx.fillStyle = car.color;
+      mctx.beginPath(); mctx.arc(px,py,3,0,Math.PI*2); mctx.fill();
+    }
+  }
+  const pp = minimapPointForZ(player.z);
+  mctx.fillStyle = '#4fd1ff';
+  mctx.strokeStyle = '#fff';
+  mctx.lineWidth = 1.2;
+  mctx.beginPath(); mctx.arc(pp.px,pp.py,4.5,0,Math.PI*2); mctx.fill(); mctx.stroke();
+}
+
+// ---------- player state ----------
+const player = {
+  z: 0,
+  x: 0,        // -1..1 relative to road centre (can exceed onto grass)
+  speedKmh: 0,
+  lap: 1,
+  dist: 0,     // total distance driven since the start -- used ONLY for race
+               // position, since it never wraps (unlike z/lap) so overtakes
+               // are always reflected immediately and correctly
+  heading: 0   // integral of curve over distance travelled -- drives the
+               // distant skyline's parallax, never reset (so no seam at the
+               // lap boundary the way a per-segment lookup would have)
+};
+const TOTAL_LAPS = 3;
+
+// speed is modelled directly in km/h so the numbers below read naturally.
+// acceleration is NOT linear/exponential -- each gear has a torque curve
+// that starts soft (torque-converter slip), peaks mid-gear, then tapers
+// off as the gear nears its ceiling, at which point the transmission
+// shifts up and the pattern repeats until the car's natural top speed.
+const GEAR_TOPS   = [60, 110, 165, 225, 280];   // km/h ceiling of each gear
+const TOP_KMH     = 280;                        // natural top speed
+const BOOST_GAIN_KMH  = 100;                    // boost adds this much over your speed at the moment you press it
+const ABS_BOOST_CAP   = 380;                    // hard ceiling even if boosting from top speed (280+100)
+const PEAK_ACCEL_KMHS = 58;                     // best-case accel, km/h per sec
+const BOOST_ACCEL_KMHS= 300;                    // flat, gear-agnostic boost accel
+const BRAKE_KMHS     = 190;
+const FRICTION_KMHS  = 70;                      // engine braking while coasting
+const OFFROAD_KMHS   = 230;
+const EXCESS_DECAY_KMHS = 90;                   // gentle coast-down from a post-boost overspeed
+const SHIFT_DIP_TIME = 0.16;                    // brief power interruption on upshift
+const KMH_TO_WORLD   = 11500 / TOP_KMH;         // world-units/sec per km/h
+
+function gearIndexForSpeed(kmh){
+  for(let i=0;i<GEAR_TOPS.length;i++){ if(kmh < GEAR_TOPS[i]-0.001) return i; }
+  return GEAR_TOPS.length-1;
+}
+
+const PHYS = {
+  steerRate: 3.1,
+  centrifugal: 0.95
+};
+const CAR_Y_FRAC = 0.86; // car's fixed screen position
+
+let boostTimer = 0, boostCooldown = 0, boostTargetKmh = 0;
+const BOOST_DURATION = 0.9, BOOST_COOLDOWN = 1.6;
+let powerGear = 0;      // gear while actively accelerating (drives upshift detection)
+let shiftDipTimer = 0;
+
+// finish cinematic: camera (player.z) freezes at the finish line while the
+// player's own car -- now rendered via projection like an AI car instead of
+// its usual fixed dashboard sprite -- drives on ahead and shrinks into the
+// distance, the screen darkens, and the engine note fades out with it
+let finishing = false;
+let outroT = 0;
+let outroZ = 0;
+let finishGain0 = 0;
+let bgmGain0 = 0;
+const OUTRO_DURATION  = 2.6;   // seconds
+const OUTRO_SPEED_KMH = 230;   // fixed cinematic pace, independent of however fast you finished
+
+// simple arcade bumper-car collisions (race mode only): whichever car is
+// behind is treated as the one doing the hitting -- it loses speed, the car
+// in front gets shoved forward, and they're nudged apart sideways so they
+// don't stay locked together
+const COLLIDE_Z    = 340;
+const COLLIDE_X    = CAR_WORLD_W * 0.95;
+const HIT_DECEL_KMHS = 240;
+const HIT_PUSH_KMHS  = 100;
+const HIT_SEP_RATE   = 1.1;
+
+// ---------- input ----------
+const key = { left:false, right:false, up:false, down:false, space:false };
+const soft = { left:false, right:false, up:false, down:false }; // soft controller state
+let started = false;
+let raceMode = false;
+let raceFinished = false;
+// race clock, kept in GAME time rather than wall-clock time: it advances by
+// the same dt the physics uses, and only while the car is actually racing.
+// So the finish outro cinematic (OUTRO_DURATION) and any time the tab spends
+// hidden never leak into the recorded time.
+let raceElapsed = 0;     // seconds of racing so far, advanced once per update()
+let raceFinishTime = 0;  // the exact moment the car crossed the finish line
+
+// ---------- title screen flow ----------
+// step 0: pick Practice/Race. Race starts the 5-course series immediately.
+// Practice moves to step 1, where a single course is picked to practice on.
+let titleStep = 0;
+let menuSelection = 0;    // 0 = practice, 1 = race (step 0)
+let courseSelection = 0;  // 0..4 (step 1)
+let resultSelection = 0;  // 0 = retry, 1 = back to title (practice finish screen only)
+
+// ---------- race-series state (only meaningful while seriesMode is true) ----------
+let seriesMode = false;
+let seriesIndex = 0;      // which COURSES[] entry the series is currently on
+let seriesResults = [];   // {course, pos, time} for every stage cleared so far
+
+function setMenuSelection(idx){
+  menuSelection = idx;
+  document.getElementById('btnPractice').classList.toggle('selected', idx===0);
+  document.getElementById('btnRace').classList.toggle('selected', idx===1);
+}
+function setCourseSelection(idx){
+  courseSelection = idx;
+  for(let i=0;i<COURSES.length;i++){
+    document.getElementById('courseBtn'+i).classList.toggle('selected', i===idx);
+  }
+  if(idx !== selectedCourse) applyCourse(idx);
+}
+function showTitleStep(step){
+  titleStep = step;
+  document.getElementById('modeSelect').style.display = step===0 ? 'flex' : 'none';
+  document.getElementById('courseSelect').style.display = step===1 ? 'flex' : 'none';
+  document.getElementById('titleBackLink').style.display = step===1 ? 'inline-block' : 'none';
+  if(step===1) setCourseSelection(courseSelection);
+  else setMenuSelection(menuSelection);
+}
+COURSES.forEach((c,i)=>{
+  document.getElementById('courseBtn'+i).addEventListener('pointerdown', e=>{
+    e.stopPropagation();
+    setCourseSelection(i);
+  });
+});
+document.getElementById('titleBackLink').addEventListener('pointerdown', e=>{
+  e.stopPropagation();
+  showTitleStep(0);
+});
+function setResultSelection(idx){
+  resultSelection = idx;
+  document.getElementById('btnRetry').classList.toggle('selected', idx===0);
+  document.getElementById('btnTitle').classList.toggle('selected', idx===1);
+}
+showTitleStep(0);
+
+// racing-logo title: each letter gets its own randomized set of trailing
+// "afterimage" streaks (via stacked text-shadow layers) so the title reads
+// as slanted text tearing forward, with a different streak length per
+// letter rather than one uniform blur
+(function buildTitle(){
+  const text = 'BOOST RUN';
+  const el = document.getElementById('gameTitle');
+  for(const ch of text){
+    const span = document.createElement('span');
+    span.textContent = (ch === ' ') ? '\u00A0' : ch;
+    if(ch !== ' '){
+      const layers = 4 + Math.floor(Math.random()*3);
+      const parts = [];
+      let dist = 3 + Math.random()*4;
+      for(let i=0;i<layers;i++){
+        const alpha = Math.max(0.03, 0.42 - i*0.08 - Math.random()*0.05);
+        parts.push(Math.round(dist)+'px 0 0 rgba(255,255,255,'+alpha.toFixed(2)+')');
+        dist += 6 + Math.random()*9;
+      }
+      parts.push('2px 0 10px rgba(79,209,255,0.75)');
+      span.style.textShadow = parts.join(',');
+    }
+    el.appendChild(span);
+  }
+})();
+
+function startGame(withRace){
+  if(started) return;
+  started = true;
+  raceMode = withRace;
+  raceFinished = false;
+  finishing = false;
+  raceElapsed = 0;
+  raceFinishTime = 0;
+  player.z = 0; player.x = 0; player.speedKmh = 0; player.lap = 1; player.dist = 0; player.heading = 0;
+  document.getElementById('msg').style.display = 'none';
+  document.getElementById('posBlock').style.display = raceMode ? 'flex' : 'none';
+  if(raceMode) spawnAiCars(); else aiCars = [];
+  initAudio();
+  startBgm();
+}
+function startSeriesRace(){
+  seriesMode = true;
+  seriesIndex = 0;
+  seriesResults = [];
+  setCourseSelection(0);
+  startGame(true);
+}
+function startPracticeCourse(idx){
+  seriesMode = false;
+  setCourseSelection(idx);
+  startGame(false);
+}
+document.getElementById('btnPractice').addEventListener('pointerdown', e=>{ e.stopPropagation(); setMenuSelection(0); showTitleStep(1); });
+document.getElementById('btnRace').addEventListener('pointerdown', e=>{ e.stopPropagation(); setMenuSelection(1); startSeriesRace(); });
+COURSES.forEach((c,i)=>{
+  document.getElementById('courseBtn'+i).addEventListener('pointerdown', e=>{
+    e.stopPropagation();
+    startPracticeCourse(i);
+  });
+});
+
+let finishPosition = null; // rank captured right at the finish line, before the outro
+let activeResultScreen = null; // 'practice' | 'stageClear' | 'stageFail' | 'final' | null
+
+function beginFinishSequence(){
+  finishing = true;
+  outroT = 0;
+  outroZ = player.z;                       // the car starts right where the camera freezes
+  finishGain0 = gain ? gain.gain.value : 0; // fade audio down from wherever it currently is
+  bgmGain0 = bgmGain ? bgmGain.gain.value : 0;
+  // lock in the standings the instant the player crosses the line -- the
+  // outro cinematic still runs updateAI() for a few more seconds so the AI
+  // cars look alive on screen, and that extra distance must not be allowed
+  // to bump them ahead of a player who already finished
+  finishPosition = raceMode ? racePosition() : null;
+}
+
+function updateFinishing(dt){
+  outroT += dt;
+  outroZ += OUTRO_SPEED_KMH * KMH_TO_WORLD * dt;
+  if(raceMode) updateAI(dt, performance.now()/1000);
+
+  if(gain){
+    gain.gain.value = Math.max(0, finishGain0 * (1 - outroT/OUTRO_DURATION));
+  }
+  if(bgmGain){
+    bgmGain.gain.value = Math.max(0, bgmGain0 * (1 - outroT/OUTRO_DURATION));
+  }
+
+  if(outroT >= OUTRO_DURATION){
+    finishing = false;
+    stopBgm();
+    finishRace();
+  }
+}
+
+function finishRace(){
+  raceFinished = true;
+  setResultSelection(0);
+  const elapsedNum = raceFinishTime; // time at the line, not after the outro
+  const elapsed = elapsedNum.toFixed(1);
+
+  if(raceMode && seriesMode){
+    const rp = finishPosition || racePosition();
+    if(rp.pos <= 3){
+      seriesResults.push({ course: seriesIndex, pos: rp.pos, time: elapsedNum });
+      if(seriesIndex >= COURSES.length-1){
+        showFinalResults();
+      } else {
+        document.getElementById('stageClearSub').textContent =
+          COURSES[seriesIndex].name + ' を ' + rp.pos + '位 ・ ' + elapsed + '秒 でクリア！ 次は ' + COURSES[seriesIndex+1].name;
+        document.getElementById('stageClearMsg').style.display = 'block';
+        activeResultScreen = 'stageClear';
+      }
+    } else {
+      document.getElementById('stageFailTitle').textContent = 'GAME OVER';
+      document.getElementById('stageFailMsg').style.display = 'block';
+      activeResultScreen = 'stageFail';
+    }
+    return;
+  }
+
+  if(raceMode){
+    const rp = finishPosition || racePosition(); // fallback just in case, but finishPosition should always be set
+    document.getElementById('finishTitle').textContent = rp.pos === 1 ? '優勝！' : 'FINISH';
+    document.getElementById('finishSub').textContent = rp.pos + ' / ' + rp.total + ' 位 ・ ' + elapsed + '秒';
+  } else {
+    document.getElementById('finishTitle').textContent = 'CLEAR!';
+    document.getElementById('finishSub').textContent = TOTAL_LAPS + '周 ・ ' + elapsed + '秒';
+  }
+  document.getElementById('finishMsg').style.display = 'block';
+  activeResultScreen = 'practice';
+}
+
+function showFinalResults(){
+  const total = seriesResults.reduce((sum,r)=>sum+r.time, 0);
+  document.getElementById('totalTimeBig').textContent = total.toFixed(1) + '秒';
+  const list = document.getElementById('courseBreakdown');
+  list.innerHTML = '';
+  seriesResults.forEach(r=>{
+    const li = document.createElement('li');
+    const name = document.createElement('span'); name.className = 'cname'; name.textContent = COURSES[r.course].name;
+    const stat = document.createElement('span'); stat.className = 'cstat'; stat.textContent = r.pos + '位 ・ ' + r.time.toFixed(1) + '秒';
+    li.appendChild(name); li.appendChild(stat);
+    list.appendChild(li);
+  });
+  document.getElementById('finalResultMsg').style.display = 'block';
+  activeResultScreen = 'final';
+  const btn = document.getElementById('btnFinalTitle');
+  btn.classList.remove('shown');
+  setTimeout(()=>{ btn.classList.add('shown'); }, 3000);
+}
+
+function nextSeriesRace(){
+  document.getElementById('stageClearMsg').style.display = 'none';
+  activeResultScreen = null;
+  seriesIndex++;
+  applyCourse(seriesIndex);
+  started = false; // satisfies startGame's guard
+  startGame(true);
+}
+function retryStageRace(){
+  document.getElementById('stageFailMsg').style.display = 'none';
+  activeResultScreen = null;
+  started = false;
+  startGame(true);
+}
+
+function retryRace(){
+  document.getElementById('finishMsg').style.display = 'none';
+  activeResultScreen = null;
+  started = false; // satisfies startGame's guard
+  startGame(raceMode);
+}
+function backToTitle(){
+  started = false;
+  raceFinished = false;
+  finishing = false;
+  seriesMode = false;
+  activeResultScreen = null;
+  stopBgm();
+  document.getElementById('finishMsg').style.display = 'none';
+  document.getElementById('stageClearMsg').style.display = 'none';
+  document.getElementById('stageFailMsg').style.display = 'none';
+  document.getElementById('finalResultMsg').style.display = 'none';
+  document.getElementById('msg').style.display = 'block';
+  showTitleStep(0);
+}
+document.getElementById('btnRetry').addEventListener('pointerdown', e=>{ e.stopPropagation(); retryRace(); });
+document.getElementById('btnTitle').addEventListener('pointerdown', e=>{ e.stopPropagation(); backToTitle(); });
+document.getElementById('btnNextRace').addEventListener('pointerdown', e=>{ e.stopPropagation(); nextSeriesRace(); });
+document.getElementById('btnRetryStage').addEventListener('pointerdown', e=>{ e.stopPropagation(); retryStageRace(); });
+document.getElementById('btnFinalTitle').addEventListener('pointerdown', e=>{
+  e.stopPropagation();
+  if(!e.currentTarget.classList.contains('shown')) return; // ignore taps before the 3s delay
+  backToTitle();
+});
+
+
+window.addEventListener('keydown', e=>{
+  // title screen: left/right pick an option, space confirms -- fully keyboard-playable
+  if(!started){
+    if(titleStep === 0){
+      if(e.code==='ArrowLeft'){ setMenuSelection(0); e.preventDefault(); }
+      if(e.code==='ArrowRight'){ setMenuSelection(1); e.preventDefault(); }
+      if(e.code==='Space'){
+        if(menuSelection===1) startSeriesRace(); else showTitleStep(1);
+        e.preventDefault();
+      }
+    } else {
+      if(e.code==='ArrowLeft'){ setCourseSelection(Math.max(0, courseSelection-1)); e.preventDefault(); }
+      if(e.code==='ArrowRight'){ setCourseSelection(Math.min(COURSES.length-1, courseSelection+1)); e.preventDefault(); }
+      if(e.code==='Space'){ startPracticeCourse(courseSelection); e.preventDefault(); }
+      if(e.code==='Backspace' || e.code==='Escape'){ showTitleStep(0); e.preventDefault(); }
+    }
+    return;
+  }
+  // result screens: space/enter confirms the current screen's single action;
+  // the original practice-clear screen alone offers a left/right choice
+  if(raceFinished){
+    if(activeResultScreen === 'practice'){
+      if(e.code==='ArrowLeft'){ setResultSelection(0); e.preventDefault(); }
+      if(e.code==='ArrowRight'){ setResultSelection(1); e.preventDefault(); }
+      if(e.code==='Space'){
+        if(resultSelection===0) retryRace(); else backToTitle();
+        e.preventDefault();
+      }
+    } else if(e.code==='Space'){
+      e.preventDefault();
+      if(activeResultScreen === 'stageClear') nextSeriesRace();
+      else if(activeResultScreen === 'stageFail') retryStageRace();
+      else if(activeResultScreen === 'final' && document.getElementById('btnFinalTitle').classList.contains('shown')) backToTitle();
+    }
+    return;
+  }
+  // normal gameplay controls
+  if(e.code==='ArrowLeft')  key.left = true;
+  if(e.code==='ArrowRight') key.right = true;
+  if(e.code==='ArrowUp')    key.up = true;
+  if(e.code==='ArrowDown')  key.down = true;
+  if(e.code==='Space'){ key.space = true; e.preventDefault(); }
+  if(e.code==='ShiftLeft' || e.code==='ShiftRight'){ triggerBoost(); e.preventDefault(); }
+});
+window.addEventListener('keyup', e=>{
+  if(e.code==='ArrowLeft')  key.left = false;
+  if(e.code==='ArrowRight') key.right = false;
+  if(e.code==='ArrowUp')    key.up = false;
+  if(e.code==='ArrowDown')  key.down = false;
+  if(e.code==='Space')      key.space = false;
+});
+
+// soft on-screen controller: hold-to-activate buttons, works for touch
+// and mouse alike via Pointer Events, and supports multiple simultaneous
+// presses (steer + accelerate at once) since each button tracks its own state
+function bindHold(el, prop){
+  const press = e=>{ soft[prop] = true; el.classList.add('pressed'); e.preventDefault(); };
+  const release = e=>{ soft[prop] = false; el.classList.remove('pressed'); if(e) e.preventDefault(); };
+  el.addEventListener('pointerdown', press);
+  el.addEventListener('pointerup', release);
+  el.addEventListener('pointercancel', release);
+  el.addEventListener('pointerleave', release);
+}
+bindHold(document.getElementById('btnLeft'),  'left');
+bindHold(document.getElementById('btnRight'), 'right');
+bindHold(document.getElementById('btnUp'),    'up');
+bindHold(document.getElementById('btnDown'),  'down');
+
+const boostBtn = document.getElementById('boostBtn');
+boostBtn.addEventListener('pointerdown', e=>{ triggerBoost(); e.preventDefault(); });
+
+function triggerBoost(){
+  if(boostCooldown <= 0){
+    boostTimer = BOOST_DURATION;
+    boostCooldown = BOOST_COOLDOWN;
+    // boost adds up to +100km/h over whatever speed you had when you
+    // pressed it, never exceeding the absolute 380km/h ceiling
+    boostTargetKmh = Math.min(player.speedKmh + BOOST_GAIN_KMH, ABS_BOOST_CAP);
+  }
+}
+
+// ---------- AI opponents (race mode only) ----------
+// rubber-band AI: each car's target speed is nudged up when it falls behind
+// the player and nudged down when it gets too far ahead, so the pack stays
+// competitive -- but each car also has its own fixed pace so the player has
+// a stable sense of "who's faster" to use as a benchmark, rather than every
+// car converging to an identical speed
+const AI_COLORS      = ['#3fa7ff', '#3fd17a', '#c364e0'];
+const AI_SKILLS       = [0.86, 1.00, 1.14];   // slow / medium / fast rival, fixed (not random)
+const AI_BASE_KMH     = 225;   // baseline pace before rubber-banding
+const AI_MAX_KMH      = 300;   // even at full catch-up, stays below the player's absolute cap
+const AI_ACCEL_KMHS   = 140;
+const AI_RUBBER_RANGE = 8000;  // world units of gap needed for full rubber-band effect (gentle onset)
+const AI_RUBBER_KMH   = 42;    // max speed swing from rubber-banding (kept modest so skill differences still show)
+let aiCars = [];
+
+function spawnAiCars(){
+  aiCars = AI_COLORS.map((color, i)=>({
+    color,
+    baseX: -0.55 + i*0.55,                         // spread across the road width
+    x: -0.55 + i*0.55,
+    z: ((player.z - (i+1)*900) % TRACK_LEN + TRACK_LEN) % TRACK_LEN, // grid start, just behind the player
+    dist: -(i+1)*900,                              // matches the grid-start offset, for fair position tracking
+    speedKmh: 140 + i*10,
+    skill: AI_SKILLS[i],
+    phase: Math.random()*Math.PI*2,
+    lap: 1
+  }));
+}
+
+function updateAI(dt, tNow){
+  for(const car of aiCars){
+    // shortest signed distance from the player to this car around the loop
+    let dz = car.z - player.z;
+    if(dz > TRACK_LEN/2) dz -= TRACK_LEN;
+    if(dz < -TRACK_LEN/2) dz += TRACK_LEN;
+    const rubber = Math.max(-1, Math.min(1, -dz / AI_RUBBER_RANGE));
+
+    const segIndexAI = ((Math.floor(car.z/SEG_LEN) % TOTAL_SEG) + TOTAL_SEG) % TOTAL_SEG;
+    const curveSeverity = Math.min(1, Math.abs(segments[segIndexAI].curve) / 14);
+
+    let targetKmh = AI_BASE_KMH * car.skill + rubber * AI_RUBBER_KMH;
+    targetKmh *= (1 - curveSeverity * 0.45);          // slow down for sharp bends
+    targetKmh = Math.max(50, Math.min(AI_MAX_KMH, targetKmh));
+
+    const maxDelta = AI_ACCEL_KMHS * dt;
+    const diff = targetKmh - car.speedKmh;
+    car.speedKmh += Math.max(-maxDelta, Math.min(maxDelta, diff));
+
+    const advance = car.speedKmh * KMH_TO_WORLD * dt;
+    car.z += advance;
+    car.dist += advance;
+    if(car.z >= TRACK_LEN){ car.z -= TRACK_LEN; car.lap++; }
+
+    car.x = car.baseX + Math.sin(tNow*0.6 + car.phase) * 0.10; // gentle organic wiggle
+  }
+}
+
+function racePosition(){
+  // dist is a monotonic "total distance driven since the start" for every
+  // car, so comparing it directly (instead of lap*TRACK_LEN+z) means an
+  // overtake is reflected the instant it happens, with no lap-wrap glitches
+  const all = [{ me:true, p: player.dist }, ...aiCars.map(c=>({ me:false, p: c.dist }))];
+  all.sort((a,b)=>b.p-a.p);
+  return { pos: all.findIndex(c=>c.me)+1, total: all.length };
+}
+
+function handleCollisions(dt){
+  for(const car of aiCars){
+    let dz = car.z - player.z;
+    if(dz > TRACK_LEN/2) dz -= TRACK_LEN;
+    if(dz < -TRACK_LEN/2) dz += TRACK_LEN;
+    if(Math.abs(dz) >= COLLIDE_Z) continue;
+    const dxWorld = (car.x - player.x) * (ROAD_W/2);
+    if(Math.abs(dxWorld) >= COLLIDE_X) continue;
+
+    // whichever car is behind is treated as the one doing the hitting
+    if(dz > 0){
+      // AI is ahead -- the player rear-ends it
+      player.speedKmh = Math.max(0, player.speedKmh - HIT_DECEL_KMHS*dt);
+      car.speedKmh = Math.min(AI_MAX_KMH + 40, car.speedKmh + HIT_PUSH_KMHS*dt);
+    } else {
+      // AI is behind -- it rear-ends the player
+      car.speedKmh = Math.max(0, car.speedKmh - HIT_DECEL_KMHS*dt);
+      player.speedKmh = Math.min(ABS_BOOST_CAP, player.speedKmh + HIT_PUSH_KMHS*dt);
+    }
+    // nudge apart sideways so they don't stay locked together
+    const sep = HIT_SEP_RATE * dt;
+    if(dxWorld >= 0){ player.x -= sep; car.x += sep; }
+    else { player.x += sep; car.x -= sep; }
+    player.x = Math.max(-2.6, Math.min(2.6, player.x));
+
+    shake = Math.max(shake, 3.2);
+  }
+}
+
+
+// ---------- audio: engine SE has its own direct path to the speakers ----------
+// engine sound is the most important part of the game's feel, so it never
+// passes through anything shared with the BGM bus's musical dynamics --
+// an earlier shared compressor caused audible ducking of the engine tone
+// on every beat, so engine and BGM stay on independent gain stages.
+//
+// Both stages still funnel into ONE shared safety-net limiter right before
+// destination, though. It sits at a high threshold (-1dB) with a near-
+// instant attack/release, so during normal play it does nothing audible --
+// it only clamps the rare instant where several BGM voices (plus the
+// engine tone) stack hard enough to sum past 0dB and hard-clip at the
+// output, which is what produced the crackling.
+let audioCtx, osc, gain, masterLimiter, started_audio=false;
+
+function initAudio(){
+  if(!started_audio){
+    started_audio = true;
+    try{
+      audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+
+      masterLimiter = audioCtx.createDynamicsCompressor();
+      masterLimiter.threshold.value = -1;
+      masterLimiter.knee.value = 0;
+      masterLimiter.ratio.value = 20;
+      masterLimiter.attack.value = 0.002;
+      masterLimiter.release.value = 0.05;
+      masterLimiter.connect(audioCtx.destination);
+
+      osc = audioCtx.createOscillator();
+      gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.value = 60;
+      gain.gain.value = 0.0;
+      osc.connect(gain).connect(masterLimiter);
+      osc.start();
+    }catch(e){ /* audio not available */ }
+  }
+  // many tablet/mobile browsers create the context in a "suspended" state
+  // even when constructed inside a user gesture, and silently drop all
+  // sound until resume() is explicitly called from within a gesture
+  if(audioCtx && audioCtx.state === 'suspended'){
+    audioCtx.resume().catch(()=>{});
+  }
+}
+window.addEventListener('keydown', initAudio);
+window.addEventListener('mousedown', initAudio);
+window.addEventListener('touchstart', initAudio);
+window.addEventListener('pointerdown', initAudio);
+
+// ---------- procedural techno BGM (Web Audio, no assets) ----------
+// 32 bars = four 8-bar chord blocks cycling i-VI-III-VII in A natural minor
+// (Am -> F -> C -> G -> back to Am), so there's real harmonic movement
+// instead of the same handful of notes on repeat.
+//
+// On top of that harmony, each of the four blocks now has its own
+// ARRANGEMENT (which instruments play, which way the arpeggio runs) --
+// see BGM_BLOCK_STYLE below -- so the 32-bar loop reads as one evolving
+// pass (bare groove -> the melodic hook joins in -> a counter-melody joins
+// -> everything together for a climax right before the loop point)
+// instead of the same texture repeated four times at different pitches.
+// Each block still keeps its own small low->mid->high energy arc
+// underneath that arrangement (so bars 0, 8, 16 and 24 all get the same
+// "quiet moment", keeping the loop point musically seamless), and a single
+// slow-sweeping filter on the whole BGM bus opens a little further with
+// every energy stage, adding continuous movement for almost no extra CPU
+// since it's just a couple of parameter ramps per bar rather than new
+// notes. Every second time the 32-bar loop repeats, the arpeggio
+// directions flip (see "variant" below), so a long race doesn't hear the
+// exact same 51 seconds twice in a row.
+//
+// IMPORTANT: there is deliberately no kick or bass here. Those sit in
+// roughly the same 55-300Hz range as the engine SE tone, and a shared low
+// end is what caused the crackling -- the engine sound is the most
+// important part of the game's feel, so the BGM lives entirely above it
+// (hi-hats + lead + bell + a sparse high counter-melody only) and can
+// never compete with it. The new counter-melody voice (bgmPluck) is
+// pitched a full octave above the lead's own register and is always
+// scheduled half a 16th-note off the lead's grid, so the two voices never
+// land on the exact same instant -- keeping the added layer from ever
+// stacking into the kind of overlap that caused the earlier crackle.
+const BGM_BPM   = 150;
+const BGM_BEAT  = 60/BGM_BPM;        // 0.4s
+const BGM_STEP  = BGM_BEAT/4;        // sixteenth note
+const BGM_BAR   = BGM_BEAT*4;        // 1.6s
+const BGM_BARS  = 32;
+const BGM_LOOP  = BGM_BAR*BGM_BARS;  // 51.2s
+
+// i, VI, III, VII in A natural minor -- kept in a similar 400-800Hz band
+// (octave-adjusted per chord) so the progression doesn't just wander lower
+const BGM_ROOTS = [440.00, 698.46, 523.25, 783.99]; // Am, F, C, G
+function bgmArp(root){
+  // minor-leaning arpeggio shape: root, minor third, fifth, octave
+  return [root, root*1.1892, root*1.4983, root*2];
+}
+// which layers are active in each chord block, building from a bare groove
+// up to the full arrangement over the course of the 32-bar loop
+const BGM_BLOCK_STYLE = [
+  { bell:false, pluck:false, arp:'up'     },  // Am -- bare groove: hats + lead only
+  { bell:true,  pluck:false, arp:'up'     },  // F  -- the bell hook joins in
+  { bell:true,  pluck:true,  arp:'down'   },  // C  -- counter-melody joins, arpeggio inverted
+  { bell:true,  pluck:true,  arp:'updown' },  // G  -- full arrangement, ping-pong run into the climax
+];
+function bgmArpOrdered(root, mode){
+  const up = bgmArp(root);
+  if(mode === 'down') return up.slice().reverse();
+  if(mode === 'updown') return up.concat(up.slice(1,-1).reverse()); // ping-pong, no repeated endpoints
+  return up;
+}
+// flips a block's direction on alternating loop passes ("updown" is
+// symmetric either way, so it's left alone)
+function bgmVariantMode(mode, variant){
+  if(!variant) return mode;
+  if(mode === 'up') return 'down';
+  if(mode === 'down') return 'up';
+  return mode;
+}
+// how far open the shared sweep filter is at each energy stage -- this is
+// what turns the low->mid->high arc into audible continuous movement
+// rather than just "some notes get added"
+function bgmFilterTarget(energy){
+  return energy==='low' ? 2200 : (energy==='mid' ? 6000 : 16000);
+}
+function bgmFilterQ(energy){
+  return energy==='mid' ? 1.4 : 0.7; // a little resonance while it sweeps open, settles flat once fully open
+}
+
+let bgmGain=null, bgmFilter=null, bgmFilterCur=2200, bgmLeadDelay=null, bgmNoiseBuf=null, bgmStarted=false, bgmTimer=null;
+// free-running index into the current arpeggio -- it does NOT reset every
+// bar/beat, so the pattern's phrasing slowly drifts against the beat over
+// the course of the loop instead of playing an identical shape every beat
+let bgmArpStep = 0;
+
+function bgmEnergy(barInBlock){
+  if(barInBlock < 2) return 'low';   // bars 0-1 of each 8-bar block
+  if(barInBlock < 6) return 'mid';   // bars 2-5
+  return 'high';                     // bars 6-7: builds into the next chord
+}
+
+function bgmNoiseBuffer(){
+  if(bgmNoiseBuf) return bgmNoiseBuf;
+  const len = Math.floor(audioCtx.sampleRate*0.1);
+  bgmNoiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const d = bgmNoiseBuf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i] = Math.random()*2-1;
+  return bgmNoiseBuf;
+}
+
+function bgmHat(t, vol){
+  const src = audioCtx.createBufferSource();
+  src.buffer = bgmNoiseBuffer();
+  const hp = audioCtx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=8500;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t+0.035);
+  src.connect(hp).connect(g).connect(bgmFilter);
+  src.start(t); src.stop(t+0.05);
+}
+function bgmLead(t, freq, dur, vol){
+  const o = audioCtx.createOscillator(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(freq, t);
+  f.type = 'bandpass'; f.frequency.value = Math.max(1200, freq*1.4); f.Q.value = 2.2;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t+0.01);
+  g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+  o.connect(f).connect(g).connect(bgmFilter);
+  if(bgmLeadDelay) f.connect(bgmLeadDelay);
+  o.start(t); o.stop(t+dur+0.02);
+}
+function bgmBell(t, freq, vol){
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(freq*2, t);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t+0.5);
+  o.connect(g).connect(bgmFilter);
+  if(bgmLeadDelay) o.connect(bgmLeadDelay);
+  o.start(t); o.stop(t+0.55);
+}
+// short, high, plucky counter-melody -- pitched a full octave above the
+// lead's own register (see the *2 at the call site) and always scheduled
+// half a 16th-note off the lead's grid (see scheduleBar), so it answers
+// the lead call rather than ever landing right on top of it
+function bgmPluck(t, freq, vol){
+  const o = audioCtx.createOscillator(), f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+  o.type = 'square';
+  o.frequency.setValueAtTime(freq, t);
+  f.type = 'bandpass'; f.frequency.value = freq*1.1; f.Q.value = 3.5;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t+0.006);
+  g.gain.exponentialRampToValueAtTime(0.001, t+0.11);
+  o.connect(f).connect(g).connect(bgmFilter);
+  o.start(t); o.stop(t+0.14);
+}
+// one whoosh timed to the very last bar of the loop -- turns the 32-bar
+// restart into a deliberate build-and-release instead of a hard cut.
+// Connects straight to bgmGain (bypassing the shared sweep filter, which
+// is already wide open at this point anyway) so it always cuts through
+// clearly as its own distinct event.
+function bgmRiser(t, dur, vol){
+  const src = audioCtx.createBufferSource();
+  src.buffer = bgmNoiseBuffer();
+  src.loop = true;
+  const bp = audioCtx.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=1.1;
+  bp.frequency.setValueAtTime(700, t);
+  bp.frequency.exponentialRampToValueAtTime(7000, t+dur);
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t+dur*0.75);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  src.connect(bp).connect(g).connect(bgmGain);
+  src.start(t); src.stop(t+dur+0.05);
+}
+
+// look-ahead scheduler: schedules only a bar or so of notes at a time,
+// topping up on a short timer, instead of generating and connecting every
+// AudioNode for the full 32-bar (51.2s) loop in one synchronous burst.
+// That burst -- ~1,700+ oscillators/buffer sources/filters/gains created
+// and wired up in a single JS call, once per loop -- was heavy enough to
+// stall the main thread for a moment, which is what actually produced the
+// crackling. Because it recurred on a fixed 51.2s timer while lap times
+// stayed fairly consistent, the stall kept lining up with roughly the same
+// point on the track, which is why it looked like a "same spot" bug.
+const BGM_LOOKAHEAD = 1.0;          // seconds of notes to keep queued
+const BGM_SCHED_INTERVAL = 400;     // ms between top-ups (bar = 1.6s, plenty of margin)
+
+let bgmLoopStart = 0;   // audioCtx time at which bar 0 began
+let bgmNextBar = 0;     // next absolute bar index to schedule (keeps counting up across loop repeats)
+
+function scheduleBar(barAbs){
+  const loopBar = barAbs % BGM_BARS;
+  const barStart = bgmLoopStart + barAbs*BGM_BAR;
+  const block = Math.floor(loopBar/8) % BGM_ROOTS.length;
+  const barInBlock = loopBar % 8;
+  const energy = bgmEnergy(barInBlock);
+  const variant = Math.floor(barAbs/BGM_BARS) % 2; // flips every time the 32-bar loop repeats
+  const style = BGM_BLOCK_STYLE[block];
+  const arp = bgmArpOrdered(BGM_ROOTS[block], bgmVariantMode(style.arp, variant));
+  // a touch of humanization so identical patterns don't feel mechanical
+  const jitter = ()=> (Math.random()-0.5)*0.012;
+
+  // shared sweep filter -- opens a little further with each energy stage,
+  // giving the low->mid->high arc a continuous sense of movement on top of
+  // whatever notes happen to be playing (see bgmFilterTarget/Q above)
+  if(bgmFilter){
+    const target = bgmFilterTarget(energy);
+    bgmFilter.frequency.setValueAtTime(bgmFilterCur, barStart);
+    bgmFilter.frequency.linearRampToValueAtTime(target, barStart + BGM_BAR*0.92);
+    bgmFilterCur = target;
+    bgmFilter.Q.setValueAtTime(bgmFilterQ(energy), barStart);
+  }
+
+  // hats -- always present in some form, density tracks the energy arc
+  for(let step=0; step<16; step++){
+    const t = barStart + step*BGM_STEP + jitter();
+    const offbeat = (step % 4) === 2;
+    if(energy === 'low'){
+      if(offbeat) bgmHat(t, 0.09 + Math.random()*0.02);
+    } else if(energy === 'mid'){
+      if(step % 2 === 1) bgmHat(t, (offbeat?0.13:0.07) + Math.random()*0.02);
+    } else {
+      bgmHat(t, (offbeat?0.15:0.08) + Math.random()*0.03);
+    }
+  }
+
+  // lead arpeggio -- always present, grows busier/louder through the arc.
+  // bgmArpStep free-runs across bars/blocks instead of resetting each beat,
+  // so the pattern's phrasing against the beat slowly drifts over the
+  // course of the loop rather than repeating an identical shape every beat.
+  const leadVol   = energy==='low' ? 0.07 : (energy==='mid' ? 0.10 : 0.14);
+  const leadEvery = energy==='low' ? 4 : (energy==='mid' ? 2 : 1); // steps between notes
+  for(let beat=0; beat<4; beat++){
+    for(let k=0; k<4; k+=leadEvery){
+      const t = barStart + beat*BGM_BEAT + k*BGM_STEP + jitter();
+      bgmLead(t, arp[bgmArpStep % arp.length], BGM_STEP*leadEvery*0.82, leadVol*(0.9+Math.random()*0.2));
+      bgmArpStep++;
+    }
+
+    // counter-melody -- only in blocks whose arrangement calls for it, and
+    // only once the energy has picked up. Always sits on the half-step
+    // between the 16th-note grid the lead uses above, so the two voices
+    // trade off instead of ever landing on the same instant.
+    if(style.pluck && energy !== 'low'){
+      const t = barStart + beat*BGM_BEAT + BGM_STEP*2.5 + jitter();
+      const note = arp[(bgmArpStep + beat) % arp.length] * 2; // an octave above the lead's register
+      bgmPluck(t, note, (energy==='high' ? 0.085 : 0.06) * (0.9+Math.random()*0.2));
+    }
+  }
+
+  // sparkly bell accent -- only in blocks whose arrangement calls for it,
+  // in the high-energy bars, marks the build into the next chord (and,
+  // once per loop, back into the first chord)
+  if(style.bell && energy === 'high'){
+    bgmBell(barStart + jitter(), arp[0], 0.10);
+    bgmBell(barStart + BGM_BEAT*2 + jitter(), arp[variant ? 1 : 2], 0.08);
+  }
+
+  // one riser on the very last bar of the loop, easing the restart back
+  // into the bare Am groove instead of letting it feel like a hard cut
+  if(loopBar === BGM_BARS-1){
+    bgmRiser(barStart, BGM_BAR*0.95, 0.11);
+  }
+}
+
+function bgmSchedulerTick(){
+  if(!bgmStarted || !audioCtx) return;
+  const aheadUntil = audioCtx.currentTime + BGM_LOOKAHEAD;
+  while(bgmLoopStart + bgmNextBar*BGM_BAR < aheadUntil){
+    scheduleBar(bgmNextBar);
+    bgmNextBar++;
+  }
+}
+
+function startBgm(){
+  if(bgmStarted || !audioCtx) return;
+  bgmStarted = true;
+
+  const begin = ()=>{
+    if(!bgmStarted) return; // stopBgm() may have been called while we were waiting on resume()
+    bgmGain = audioCtx.createGain();
+    bgmGain.gain.value = 0.22;
+    bgmGain.connect(masterLimiter);
+    // shared sweep filter that every instrument (bar the loop-end riser,
+    // which bypasses it on purpose) passes through -- see
+    // bgmFilterTarget/bgmFilterQ above for what drives it
+    bgmFilter = audioCtx.createBiquadFilter();
+    bgmFilter.type = 'lowpass';
+    bgmFilterCur = 2200;
+    bgmFilter.frequency.value = bgmFilterCur;
+    bgmFilter.Q.value = 0.7;
+    bgmFilter.connect(bgmGain);
+    // a light feedback delay just for the lead arp, for a bit of techno space
+    bgmLeadDelay = audioCtx.createDelay(1.0);
+    bgmLeadDelay.delayTime.value = BGM_BEAT*0.75;
+    const fb = audioCtx.createGain(); fb.gain.value = 0.28;
+    bgmLeadDelay.connect(fb).connect(bgmLeadDelay);
+    bgmLeadDelay.connect(bgmGain);
+    // schedule relative to currentTime only AFTER the context is actually
+    // running -- currentTime does not advance while suspended, so reading
+    // it too early produces a schedule based on a stale/frozen clock that
+    // goes silent (or fires all at once) once resume() finally completes
+    bgmLoopStart = audioCtx.currentTime + 0.15;
+    bgmNextBar = 0;
+    bgmArpStep = 0;
+    bgmSchedulerTick();
+    bgmTimer = setInterval(bgmSchedulerTick, BGM_SCHED_INTERVAL);
+  };
+
+  if(audioCtx.state === 'suspended'){
+    audioCtx.resume().then(begin).catch(begin);
+  } else {
+    begin();
+  }
+}
+function stopBgm(){
+  if(bgmTimer) clearInterval(bgmTimer);
+  bgmTimer = null;
+  bgmStarted = false;
+  if(bgmGain){ try{ bgmGain.disconnect(); }catch(e){} bgmGain = null; }
+  if(bgmFilter){ try{ bgmFilter.disconnect(); }catch(e){} bgmFilter = null; }
+  bgmLeadDelay = null;
+}
+
+// ---------- projection helper ----------
+function project(worldX, worldZ){
+  const scale = CAM_DEPTH / worldZ;
+  return {
+    x: W/2 + scale * worldX * W/2,
+    y: H/2 - scale * (-CAM_HEIGHT) * H/2,
+    w: scale * ROAD_W * W/2,
+    scale: scale
+  };
+}
+
+// ---------- main loop ----------
+let lastT = performance.now();
+let shake = 0;
+let steerVisual = 0;
+
+function update(dt){
+  if(!started){ return; }
+  if(raceFinished){ return; }
+  if(finishing){ updateFinishing(dt); return; }
+  raceElapsed += dt;
+
+  // --- steering / accel / brake targets (keyboard OR soft controller, no reverse) ---
+  const left  = key.left  || soft.left  || gp.left;
+  const right = key.right || soft.right || gp.right;
+  const up    = key.up    || key.space  || soft.up   || gp.up;
+  const down  = key.down  || soft.down  || gp.down;
+  const steer = (right?1:0) - (left?1:0);
+  const accelIn = up ? 1 : 0;
+  const brakeIn = down ? 1 : 0;
+
+  // --- boost timers ---
+  if(boostTimer > 0) boostTimer -= dt; else if(boostCooldown>0) boostCooldown -= dt;
+  const boosting = boostTimer > 0;
+
+  // --- speed physics: automatic-transmission style acceleration ---
+  // (no reverse: speed never drops below 0)
+  let gearNow;
+  if(boosting){
+    // boost ramps toward this use's capped target (current speed +100,
+    // capped at 380) rather than a fixed ceiling, and pulls toward it even
+    // without the accelerator held -- only braking can cut it short
+    if(brakeIn > 0){
+      player.speedKmh = Math.max(0, player.speedKmh - BRAKE_KMHS*dt);
+    } else if(player.speedKmh < boostTargetKmh){
+      player.speedKmh = Math.min(boostTargetKmh, player.speedKmh + BOOST_ACCEL_KMHS*dt);
+    }
+    gearNow = -1; // shown as "BOOST" on the HUD
+  } else if(accelIn > 0){
+    if(player.speedKmh < TOP_KMH){
+      const gi = gearIndexForSpeed(player.speedKmh);
+      if(gi > powerGear) shiftDipTimer = SHIFT_DIP_TIME;   // just shifted up -> brief power dip
+      powerGear = gi;
+      const gmin = gi===0 ? 0 : GEAR_TOPS[gi-1];
+      const gmax = GEAR_TOPS[gi];
+      const progress = Math.min(1, Math.max(0, (player.speedKmh-gmin)/(gmax-gmin)));
+      // torque curve: soft at the very bottom, peaks mid-gear, tapers near the
+      // gear's ceiling -- this is what makes 0->40 feel gentle, 40 pull hard,
+      // and 60ish go flat right before the shift
+      let env = 0.15 + 0.85*Math.sin(Math.PI*progress);
+      if(shiftDipTimer > 0){ env *= 0.1; shiftDipTimer -= dt; }
+      player.speedKmh = Math.min(TOP_KMH, player.speedKmh + PEAK_ACCEL_KMHS*env*dt);
+      gearNow = gi;
+    } else {
+      // coasting down from a leftover post-boost overspeed -- eases back to
+      // the natural top speed smoothly instead of snapping down instantly
+      player.speedKmh = Math.max(TOP_KMH, player.speedKmh - EXCESS_DECAY_KMHS*dt);
+      gearNow = GEAR_TOPS.length-1;
+    }
+  } else {
+    powerGear = gearIndexForSpeed(Math.min(player.speedKmh, TOP_KMH));
+    if(brakeIn > 0) player.speedKmh = Math.max(0, player.speedKmh - BRAKE_KMHS*dt);
+    else player.speedKmh = Math.max(0, player.speedKmh - FRICTION_KMHS*dt);
+    gearNow = gearIndexForSpeed(Math.min(player.speedKmh, TOP_KMH));
+  }
+  // off-road drag
+  if(Math.abs(player.x) > 1){
+    player.speedKmh = Math.max(0, player.speedKmh - OFFROAD_KMHS*dt);
+  }
+
+  // --- current segment for curve effects ---
+  const segIndex = Math.floor(player.z / SEG_LEN) % TOTAL_SEG;
+  const curSeg = segments[(segIndex+TOTAL_SEG)%TOTAL_SEG];
+  const speedFrac = player.speedKmh / TOP_KMH; // can exceed 1 during boost
+
+  // steering (scaled by speed so it's inert when stopped)
+  player.x += steer * PHYS.steerRate * (0.25+Math.abs(speedFrac)*0.75) * dt;
+  // centrifugal pull on curves -- scales with the SQUARE of speed, so it's
+  // mild well below top speed but brutal at or near max speed / boost,
+  // forcing a real trade-off between braking early and flying off the road
+  player.x -= curSeg.curve * speedFrac * Math.abs(speedFrac) * PHYS.centrifugal * dt;
+  player.x = Math.max(-2.6, Math.min(2.6, player.x));
+
+  // --- move forward, wrap track (speed is never negative, so z only grows) ---
+  const advanceThisFrame = player.speedKmh * KMH_TO_WORLD * dt;
+  player.z += advanceThisFrame;
+  player.dist += advanceThisFrame;
+  player.heading += curSeg.curve * (advanceThisFrame / SEG_LEN);
+  if(player.z >= TRACK_LEN){
+    const overshoot = player.z - TRACK_LEN;   // how far past the line this frame carried the car
+    player.z -= TRACK_LEN;
+    player.lap++;
+    if(player.lap > TOTAL_LAPS){
+      // this frame's dt is already in raceElapsed, but the car crossed the
+      // line part-way through it: back out the share of the frame it spent
+      // beyond the line so the recorded time is the actual crossing moment
+      raceFinishTime = raceElapsed - (advanceThisFrame > 0 ? dt * overshoot / advanceThisFrame : 0);
+      beginFinishSequence();
+      return;
+    }
+  }
+
+  if(raceMode){
+    updateAI(dt, performance.now()/1000);
+    handleCollisions(dt);
+  }
+
+  // --- audio feedback (gear shift gives the engine note a little blip) ---
+  if(osc){
+    let target = 55 + Math.min(1.4, player.speedKmh/TOP_KMH) * (boosting?260:170);
+    if(!boosting && shiftDipTimer>0) target -= 45;
+    osc.frequency.value += (target - osc.frequency.value) * 0.15;
+    gain.gain.value = 0.05 + Math.min(1, player.speedKmh/TOP_KMH) * (boosting?0.09:0.05);
+  }
+
+  shake = boosting ? 3 : Math.max(0, shake - 20*dt);
+  if(Math.abs(player.x) > 1) shake = Math.max(shake, 2.4);
+  steerVisual += (steer - steerVisual) * Math.min(1, dt*9);
+
+  // --- HUD ---
+  // near the natural top speed with the pedal held down, the reading
+  // flickers a little -- purely a display effect, physics stays smooth
+  let dispKmh = player.speedKmh;
+  if(!boosting && accelIn>0 && player.speedKmh > TOP_KMH-3){
+    dispKmh += (Math.random()-0.5)*10;
+  }
+  document.getElementById('lapVal').textContent = player.lap;
+  if(raceMode){
+    const rp = racePosition();
+    document.getElementById('posVal').textContent = rp.pos + '/' + rp.total;
+  }
+  document.getElementById('spdVal').textContent = Math.round(Math.max(0,dispKmh));
+  document.getElementById('gearVal').textContent = gearNow < 0 ? 'BOOST' : (gearNow+1);
+  const barMax = boosting ? ABS_BOOST_CAP : TOP_KMH;
+  document.getElementById('speedbar').style.width = (Math.min(1,player.speedKmh/barMax)*100)+'%';
+  document.getElementById('boostbar').style.width = (boosting ? (boostTimer/BOOST_DURATION*100) : (100-Math.min(1,boostCooldown/BOOST_COOLDOWN)*100))+'%';
+  document.getElementById('boostbar').style.background = boosting? '#ffb23c' : (boostCooldown>0?'#666':'#7cffb2');
+}
+
+function render(){
+  const boosting = boostTimer > 0;
+  const shakeX = shake ? (Math.random()-0.5)*shake : 0;
+  const shakeY = shake ? (Math.random()-0.5)*shake : 0;
+  ctx.save();
+  ctx.translate(shakeX, shakeY);
+
+  // night sky -- deep space at the top, a faint nebula glow near the horizon
+  const grad = ctx.createLinearGradient(0,0,0,H*0.55);
+  grad.addColorStop(0, COLORS.sky1);
+  grad.addColorStop(0.65, COLORS.skyMid);
+  grad.addColorStop(1, COLORS.sky2);
+  ctx.fillStyle = grad;
+  ctx.fillRect(-20,-20,W+40,H*0.55+20);
+
+  drawSpaceDecor();
+  drawSkyline(H*0.55, player.heading * SKYLINE_PARALLAX);
+
+  // solid backstop so the sky/skyline can never show through the seam at
+  // the vanishing point -- the pseudo-3D projection's farthest rendered
+  // strip doesn't land at a pixel-exact horizon on every screen size, so
+  // this guarantees full coverage regardless of aspect ratio
+  ctx.fillStyle = COLORS.grass[0];
+  ctx.fillRect(-20, H*0.50, W+40, H*0.10);
+
+  const baseIndex = Math.floor(player.z / SEG_LEN);
+  const frac = (player.z / SEG_LEN) - baseIndex;
+  const playerWorldX = player.x * (ROAD_W/2);
+
+  let x = 0, dx = 0;
+  const pts = [];
+  for(let n=0; n<DRAW_DIST; n++){
+    const segIndex = (baseIndex + n) % TOTAL_SEG;
+    const seg = segments[segIndex];
+
+    const z1 = (n - frac) * SEG_LEN;
+    const z2 = (n + 1 - frac) * SEG_LEN;
+    const x1 = x - playerWorldX;
+    dx += seg.curve;
+    x += dx;
+    const x2 = x - playerWorldX;
+
+    if(z1 <= 1) continue;
+
+    const p1 = project(x1, z1);
+    const p2 = project(x2, z2);
+    pts.push({p1,p2,seg,n,x1,x2,z1,z2});
+  }
+
+  // draw far -> near
+  for(let i=pts.length-1; i>=0; i--){
+    const {p1,p2,seg} = pts[i];
+    // grass strip
+    ctx.fillStyle = seg.grass;
+    ctx.fillRect(0, p2.y, W, Math.max(1,p1.y-p2.y));
+
+    // road
+    ctx.fillStyle = seg.color;
+    poly(p1.x-p1.w/2, p1.y, p1.x+p1.w/2, p1.y, p2.x+p2.w/2, p2.y, p2.x-p2.w/2, p2.y);
+
+    // rumble strips
+    const rw1 = p1.w*0.14, rw2 = p2.w*0.14;
+    ctx.fillStyle = seg.rumble;
+    poly(p1.x-p1.w/2-rw1, p1.y, p1.x-p1.w/2, p1.y, p2.x-p2.w/2, p2.y, p2.x-p2.w/2-rw2, p2.y);
+    poly(p1.x+p1.w/2+rw1, p1.y, p1.x+p1.w/2, p1.y, p2.x+p2.w/2, p2.y, p2.x+p2.w/2+rw2, p2.y);
+
+    // lane marking (dashed centre line)
+    if(pts[i].n % 2 === 0){
+      const lw1 = p1.w*0.02, lw2 = p2.w*0.02;
+      ctx.fillStyle = COLORS.lane;
+      poly(p1.x-lw1, p1.y, p1.x+lw1, p1.y, p2.x+lw2, p2.y, p2.x-lw2, p2.y);
+    }
+
+    // roadside trees
+    if(seg.tree){
+      const tx1 = p1.x + seg.tree*(p1.w/2 + 260*p1.scale);
+      drawTree(tx1, p1.y, p1.scale, seg.tree);
+    }
+  }
+
+  // AI opponents -- placed using the same curve-accumulated x profile as
+  // the road itself, sorted so nearer cars draw on top of farther ones
+  if(raceMode && aiCars.length){
+    const withDist = aiCars
+      .map(car => ({ car, dist: ((car.z - player.z) % TRACK_LEN + TRACK_LEN) % TRACK_LEN }))
+      .filter(o => o.dist > 1 && o.dist < DRAW_DIST*SEG_LEN)
+      .sort((a,b) => b.dist - a.dist); // far first, near last
+    for(const {car, dist} of withDist){
+      const nFloat = dist/SEG_LEN + frac;
+      const n = Math.floor(nFloat);
+      const idx = n - 1; // pts[0] corresponds to n=1
+      if(idx < 0 || idx >= pts.length) continue;
+      const t = nFloat - n;
+      const e = pts[idx];
+      const worldX = e.x1 + (e.x2-e.x1)*t + car.x*(ROAD_W/2);
+      const proj = project(worldX, dist);
+      // sized from a dedicated car-width constant (not ROAD_W) so it doesn't
+      // balloon with the road's own projected width, plus a hard cap so a
+      // car right on top of the camera can never look larger than the
+      // player's own sprite
+      const carW = Math.min(220, proj.scale * CAR_WORLD_W * (W/2));
+      if(carW < 3) continue;
+      drawRemoteCar(proj.x, proj.y, carW, car.color);
+    }
+  }
+
+  if(finishing){
+    // player's own car recedes into the distance just like an AI car would
+    const dist = outroZ - player.z;
+    if(dist > 1 && dist < DRAW_DIST*SEG_LEN){
+      const nFloat = dist/SEG_LEN + frac;
+      const n = Math.floor(nFloat);
+      const idx = n - 1;
+      if(idx >= 0 && idx < pts.length){
+        const t = nFloat - n;
+        const e = pts[idx];
+        const worldX = e.x1 + (e.x2-e.x1)*t + player.x*(ROAD_W/2);
+        const proj = project(worldX, dist);
+        const carW = Math.min(220, proj.scale * CAR_WORLD_W * (W/2));
+        if(carW >= 3) drawOutroCar(proj.x, proj.y, carW, false);
+      }
+    }
+  } else {
+    drawCar(boosting, steerVisual);
+  }
+
+  if(finishing){
+    const darken = Math.min(0.68, (outroT/OUTRO_DURATION) * 0.68);
+    ctx.fillStyle = 'rgba(0,0,0,'+darken+')';
+    ctx.fillRect(-20,-20,W+40,H+40);
+  }
+
+  ctx.restore();
+  drawMinimap();
+}
+
+function poly(x1,y1,x2,y2,x3,y3,x4,y4){
+  ctx.beginPath();
+  ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.lineTo(x3,y3); ctx.lineTo(x4,y4);
+  ctx.closePath(); ctx.fill();
+}
+
+// space backdrop: a fixed star field (twinkling) plus one distant ringed
+// planet, drawn before the skyline so the buildings sit in front of them
+const STARS = Array.from({length: 110}, ()=>({
+  x: Math.random(), y: Math.random()*0.82,
+  r: 0.6 + Math.random()*1.5,
+  phase: Math.random()*Math.PI*2,
+  speed: 1 + Math.random()*2
+}));
+
+function drawSpaceDecor(){
+  const tNow = performance.now()/1000;
+  for(const s of STARS){
+    const alpha = 0.35 + 0.65*Math.abs(Math.sin(tNow*s.speed*0.3 + s.phase));
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(s.x*W, s.y*H*0.55, s.r, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // distant ringed planet
+  const px = W*0.78, py = H*0.16, pr = Math.min(W,H)*0.05;
+  const glow = ctx.createRadialGradient(px,py,pr*0.2,px,py,pr*2.4);
+  glow.addColorStop(0,'rgba(180,140,255,0.35)');
+  glow.addColorStop(1,'rgba(180,140,255,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(px,py,pr*2.4,0,Math.PI*2); ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = pr*0.16;
+  ctx.beginPath();
+  ctx.ellipse(px,py,pr*1.8,pr*0.5,-0.4,0,Math.PI*2);
+  ctx.stroke();
+
+  ctx.fillStyle = '#cbb3ff';
+  ctx.beginPath(); ctx.arc(px,py,pr,0,Math.PI*2); ctx.fill();
+}
+
+// distant city skyline -- a repeating tile of building silhouettes drawn
+// just above the horizon. It shifts sideways with the car's accumulated
+// heading (not the road's per-frame curve wobble) so it reads as a slow,
+// far-away parallax layer rather than moving in lockstep with the road
+const SKYLINE_TILE_W = 2400;
+const SKYLINE_PARALLAX = 0.55;
+const SKYLINE_BUILDINGS = (function(){
+  const arr = []; let x = 0;
+  while(x < SKYLINE_TILE_W){
+    const w = 55 + Math.random()*95;
+    const h = 45 + Math.random()*150;
+    const lit = Math.random() < 0.6;
+    const neon = Math.random() < 0.5;
+    arr.push({x, w, h, lit, neon});
+    x += w + (8 + Math.random()*22);
+  }
+  return arr;
+})();
+
+function drawSkyline(horizonY, offsetPx){
+  let off = offsetPx % SKYLINE_TILE_W;
+  if(off < 0) off += SKYLINE_TILE_W;
+  const tiles = Math.ceil(W/SKYLINE_TILE_W) + 2;
+  for(let t=-1; t<=tiles; t++){
+    const tileBaseX = t*SKYLINE_TILE_W - off;
+    for(const b of SKYLINE_BUILDINGS){
+      const bx = tileBaseX + b.x;
+      if(bx > W+20 || bx+b.w < -20) continue;
+      ctx.fillStyle = '#0e1224';
+      ctx.fillRect(bx, horizonY-b.h, b.w, b.h);
+      if(b.lit){
+        ctx.fillStyle = b.neon ? 'rgba(120,220,255,0.75)' : 'rgba(255,110,220,0.65)';
+        ctx.fillRect(bx+b.w*0.25, horizonY-b.h*0.75, b.w*0.16, b.h*0.12);
+        ctx.fillStyle = b.neon ? 'rgba(255,110,220,0.55)' : 'rgba(120,220,255,0.6)';
+        ctx.fillRect(bx+b.w*0.58, horizonY-b.h*0.45, b.w*0.16, b.h*0.12);
+      }
+    }
+  }
+}
+
+function drawTree(cx, groundY, scale, side){
+  const s = Math.max(0.001, scale) * 900;
+  if(s < 1.5) return;
+  const trunkW = 6*s, trunkH = 22*s;
+  ctx.fillStyle = '#241a12';
+  ctx.fillRect(cx-trunkW/2, groundY-trunkH, trunkW, trunkH);
+  ctx.fillStyle = '#0f3a26';
+  ctx.beginPath();
+  ctx.moveTo(cx, groundY-trunkH-58*s);
+  ctx.lineTo(cx-34*s, groundY-trunkH+6*s);
+  ctx.lineTo(cx+34*s, groundY-trunkH+6*s);
+  ctx.closePath(); ctx.fill();
+}
+
+// shared silhouette: a sharp angular chevron -- like an "up arrow" with no
+// stem, swept straight-edged wingtips meeting a crisp inward notch (the
+// katakana "く" shape) at the rear -- no curves, just hard angles
+function traceBoomerangBody(w, h){
+  ctx.beginPath();
+  ctx.moveTo(0, -h*0.58);        // nose
+  ctx.lineTo(w*0.54, h*0.32);    // right wingtip
+  ctx.lineTo(0, h*0.02);         // sharp inward notch
+  ctx.lineTo(-w*0.54, h*0.32);   // left wingtip
+  ctx.closePath();
+}
+
+// ground shadow: the same chevron silhouette, flattened vertically and
+// dropped well below the car body -- the gap between car and shadow is
+// what reads as "hovering" rather than sitting flush on the road
+function drawBoomerangShadow(w, h, alpha){
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(0, h*0.62);
+  ctx.scale(1, 0.26);
+  ctx.fillStyle = '#000';
+  traceBoomerangBody(w, h);
+  ctx.fill();
+  ctx.restore();
+}
+
+// soft glow hugging the car's belly (close, not dropped far) -- also traced
+// from the chevron shape so no round ellipse shows up anywhere on the car
+function drawHoverGlow(w, h){
+  ctx.save();
+  ctx.translate(0, h*0.28);
+  ctx.scale(1.15, 0.38);
+  const glow = ctx.createRadialGradient(0,0,w*0.05,0,0,w*0.55);
+  glow.addColorStop(0, 'rgba(79,209,255,0.42)');
+  glow.addColorStop(1, 'rgba(79,209,255,0)');
+  ctx.fillStyle = glow;
+  traceBoomerangBody(w, h);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawRemoteCar(cx, groundY, w, color){
+  const h = w*0.62;
+  ctx.save();
+  ctx.translate(cx, groundY - h*0.4);
+
+  drawBoomerangShadow(w, h, 0.32);
+  drawHoverGlow(w, h);
+
+  ctx.fillStyle = color;
+  traceBoomerangBody(w, h);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(255,255,255,.55)';
+  ctx.lineWidth = Math.max(1, w*0.02);
+  ctx.beginPath();
+  ctx.moveTo(0, -h*0.52); ctx.lineTo(0, h*0.0);
+  ctx.stroke();
+
+  ctx.fillStyle = '#0e1626';
+  ctx.beginPath();
+  ctx.ellipse(0, -h*0.1, w*0.10, h*0.17, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawCarShape(w, boosting){
+  const h = w*0.62;
+
+  drawBoomerangShadow(w, h, 0.28);
+  drawHoverGlow(w, h);
+
+  // boost flame from both wingtip thrusters
+  if(boosting){
+    ctx.fillStyle = 'rgba(255,170,50,'+(0.55+Math.random()*0.35)+')';
+    [-0.48, 0.48].forEach(sx=>{
+      ctx.beginPath();
+      ctx.moveTo(sx*w - w*0.07, h*0.32);
+      ctx.lineTo(sx*w, h*0.32 + h*0.55 + Math.random()*14);
+      ctx.lineTo(sx*w + w*0.07, h*0.32);
+      ctx.closePath(); ctx.fill();
+    });
+  }
+
+  // body: boomerang / chevron silhouette, metallic gradient
+  const body = ctx.createLinearGradient(0, -h*0.58, 0, h*0.4);
+  body.addColorStop(0, '#ff6a5a');
+  body.addColorStop(1, '#8a1f22');
+  ctx.fillStyle = body;
+  traceBoomerangBody(w, h);
+  ctx.fill();
+
+  // glowing spine
+  ctx.strokeStyle = 'rgba(79,209,255,0.95)';
+  ctx.lineWidth = Math.max(1, w*0.022);
+  ctx.beginPath();
+  ctx.moveTo(0, -h*0.52); ctx.lineTo(0, h*0.0);
+  ctx.stroke();
+
+  // cockpit canopy
+  ctx.fillStyle = '#0e1626';
+  ctx.beginPath();
+  ctx.ellipse(0, -h*0.1, w*0.10, h*0.18, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(79,209,255,0.85)';
+  ctx.lineWidth = Math.max(1, w*0.016);
+  ctx.stroke();
+
+  // wingtip thruster lights
+  ctx.fillStyle = boosting ? '#fff3c4' : '#4fd1ff';
+  [-0.48, 0.48].forEach(sx=>{
+    ctx.beginPath();
+    ctx.ellipse(sx*w, h*0.30, w*0.045, h*0.05, 0, 0, Math.PI*2);
+    ctx.fill();
+  });
+}
+
+function drawCar(boosting, steer){
+  const cx = W/2, cy = H*CAR_Y_FRAC;
+  const w = Math.min(220, W*0.16);
+  ctx.save();
+  ctx.translate(cx + steer*16, cy);
+  ctx.rotate(steer*0.22);
+  drawCarShape(w, boosting);
+  ctx.restore();
+}
+
+// used only during the finish cinematic: the player's own car, now placed
+// out in the 3D scene like an AI car instead of pinned to the dashboard
+function drawOutroCar(cx, groundY, w, boosting){
+  const h = w*0.62;
+  ctx.save();
+  ctx.translate(cx, groundY - h*0.4);
+  drawCarShape(w, boosting);
+  ctx.restore();
+}
+
+// ---------- gamepad support ----------
+// polled once per frame (the Gamepad API has no reliable press events), and
+// feeds the same input pipeline as keyboard/touch: continuous left/right/
+// up/down for driving, plus edge-triggered navigation on the title and
+// result screens so the whole game works with a controller alone
+const gp = { left:false, right:false, up:false, down:false };
+let gpPrev = { a:false, boost:false, left:false, right:false };
+const GP_DEADZONE = 0.35;
+
+function pollGamepad(){
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  let pad = null;
+  for(const p of pads){ if(p){ pad = p; break; } }
+  if(!pad){
+    gp.left = gp.right = gp.up = gp.down = false;
+    gpPrev = { a:false, boost:false, left:false, right:false };
+    return;
+  }
+  const pressed = i => !!(pad.buttons[i] && pad.buttons[i].pressed);
+  const value   = i => pad.buttons[i] ? pad.buttons[i].value : 0;
+  const axisX   = pad.axes[0] || 0;
+
+  const dLeft  = pressed(14) || axisX < -GP_DEADZONE;
+  const dRight = pressed(15) || axisX >  GP_DEADZONE;
+  const aBtn   = pressed(0);
+  const boostBtnGp = pressed(2) || pressed(4) || pressed(5);
+
+  gp.left  = dLeft;
+  gp.right = dRight;
+  gp.up    = aBtn || value(7) > 0.15;
+  gp.down  = pressed(1) || value(6) > 0.15;
+
+  // gamepad button presses aren't always treated as a "user gesture" by the
+  // browser's autoplay policy the way keyboard/mouse/touch are, but it
+  // costs nothing to try unlocking audio here too on every fresh press
+  if((aBtn && !gpPrev.a) || (boostBtnGp && !gpPrev.boost) || (dLeft && !gpPrev.left) || (dRight && !gpPrev.right)){
+    initAudio();
+  }
+
+  if(!started){
+    if(titleStep === 0){
+      if(dLeft  && !gpPrev.left)  setMenuSelection(0);
+      if(dRight && !gpPrev.right) setMenuSelection(1);
+      if(aBtn   && !gpPrev.a){ if(menuSelection===1) startSeriesRace(); else showTitleStep(1); }
+    } else {
+      if(dLeft  && !gpPrev.left)  setCourseSelection(Math.max(0, courseSelection-1));
+      if(dRight && !gpPrev.right) setCourseSelection(Math.min(COURSES.length-1, courseSelection+1));
+      if(aBtn   && !gpPrev.a)     startPracticeCourse(courseSelection);
+    }
+  } else if(raceFinished){
+    if(activeResultScreen === 'practice'){
+      if(dLeft  && !gpPrev.left)  setResultSelection(0);
+      if(dRight && !gpPrev.right) setResultSelection(1);
+      if(aBtn   && !gpPrev.a){ if(resultSelection===0) retryRace(); else backToTitle(); }
+    } else if(aBtn && !gpPrev.a){
+      if(activeResultScreen === 'stageClear') nextSeriesRace();
+      else if(activeResultScreen === 'stageFail') retryStageRace();
+      else if(activeResultScreen === 'final' && document.getElementById('btnFinalTitle').classList.contains('shown')) backToTitle();
+    }
+  } else if(!raceFinished){
+    if(boostBtnGp && !gpPrev.boost) triggerBoost();
+  }
+
+  gpPrev = { a:aBtn, boost:boostBtnGp, left:dLeft, right:dRight };
+}
+
+function loop(t){
+  const dt = Math.min(0.05, (t-lastT)/1000);
+  lastT = t;
+  pollGamepad();
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
